@@ -4,9 +4,14 @@ mod scene;
 mod window_renderer;
 
 pub mod custom_paint_source;
+pub mod post_processor;
 
 pub use custom_paint_source::*;
 pub use image_renderer::VelloImageRenderer;
+pub use post_processor::{
+    BoxBlurPostProcessor, FullScreenQuad, GrayscalePostProcessor, InvertPostProcessor,
+    PostProcessContext, PostProcessor, PostProcessorChain,
+};
 pub use scene::VelloScenePainter;
 pub use window_renderer::{VelloRendererOptions, VelloWindowRenderer};
 
