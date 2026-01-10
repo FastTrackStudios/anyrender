@@ -132,6 +132,8 @@ impl<'s> SurfaceRenderer<'s> {
                 texture_view: create_texture(
                     surface_renderer_config.width,
                     surface_renderer_config.height,
+                    // Must use Rgba8Unorm for STORAGE_BINDING support (required by Vello compute shaders)
+                    // The blitter handles format conversion to surface format when presenting
                     TextureFormat::Rgba8Unorm,
                     texture_config.usage,
                     &device_handle.device,
@@ -167,6 +169,7 @@ impl<'s> SurfaceRenderer<'s> {
             intermediate_texture_stuff.texture_view = create_texture(
                 width,
                 height,
+                // Must use Rgba8Unorm for STORAGE_BINDING support (required by Vello compute shaders)
                 TextureFormat::Rgba8Unorm,
                 intermediate_texture_stuff.config.usage,
                 &self.device_handle.device,

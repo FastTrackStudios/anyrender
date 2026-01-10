@@ -115,11 +115,13 @@ impl VelloWindowRenderer {
         if let RenderState::Active(state) = &mut self.render_state {
             let device = state.render_surface.device();
             let queue = state.render_surface.queue();
-            let format = state.render_surface.config.format;
             let width = state.render_surface.config.width;
             let height = state.render_surface.config.height;
+            // Use Rgba8Unorm for post-processing to match intermediate texture format
+            // (required for copy-compatibility; blitter handles conversion to surface format)
+            let pp_format = TextureFormat::Rgba8Unorm;
 
-            self.post_processor_chain.resume(device, queue, format, width, height);
+            self.post_processor_chain.resume(device, queue, pp_format, width, height);
 
             // Create post-process output texture if needed
             if state.post_process_texture.is_none() {
@@ -133,7 +135,7 @@ impl VelloWindowRenderer {
                     mip_level_count: 1,
                     sample_count: 1,
                     dimension: wgpu::TextureDimension::D2,
-                    format,
+                    format: pp_format,
                     usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_SRC,
                     view_formats: &[],
                 });
@@ -226,8 +228,10 @@ impl WindowRenderer for VelloWindowRenderer {
         }
 
         // Create post-process texture if we have processors
+        // Use Rgba8Unorm for post-processing to match intermediate texture format
+        // (required for copy-compatibility; blitter handles conversion to surface format)
+        let pp_format = TextureFormat::Rgba8Unorm;
         let (post_process_texture, post_process_view) = if !self.post_processor_chain.is_empty() {
-            let format = render_surface.config.format;
             let texture = render_surface.device().create_texture(&wgpu::TextureDescriptor {
                 label: Some("Post-process output texture"),
                 size: wgpu::Extent3d {
@@ -238,7 +242,7 @@ impl WindowRenderer for VelloWindowRenderer {
                 mip_level_count: 1,
                 sample_count: 1,
                 dimension: wgpu::TextureDimension::D2,
-                format,
+                format: pp_format,
                 usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_SRC,
                 view_formats: &[],
             });
@@ -252,8 +256,7 @@ impl WindowRenderer for VelloWindowRenderer {
         if !self.post_processor_chain.is_empty() {
             let device = render_surface.device();
             let queue = render_surface.queue();
-            let format = render_surface.config.format;
-            self.post_processor_chain.resume(device, queue, format, width, height);
+            self.post_processor_chain.resume(device, queue, pp_format, width, height);
         }
 
         // Set state to Active
@@ -286,7 +289,8 @@ impl WindowRenderer for VelloWindowRenderer {
             // Resize post-process textures if we have processors
             if !self.post_processor_chain.is_empty() {
                 let device = state.render_surface.device();
-                let format = state.render_surface.config.format;
+                // Use Rgba8Unorm for post-processing to match intermediate texture format
+                let pp_format = TextureFormat::Rgba8Unorm;
 
                 // Recreate post-process output texture
                 let texture = device.create_texture(&wgpu::TextureDescriptor {
@@ -299,7 +303,7 @@ impl WindowRenderer for VelloWindowRenderer {
                     mip_level_count: 1,
                     sample_count: 1,
                     dimension: wgpu::TextureDimension::D2,
-                    format,
+                    format: pp_format,
                     usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_SRC,
                     view_formats: &[],
                 });
@@ -308,7 +312,7 @@ impl WindowRenderer for VelloWindowRenderer {
                 state.post_process_view = Some(view);
 
                 // Resize post-processor chain intermediate textures
-                self.post_processor_chain.resize(device, format, width, height);
+                self.post_processor_chain.resize(device, pp_format, width, height);
             }
         };
     }
@@ -354,7 +358,8 @@ impl WindowRenderer for VelloWindowRenderer {
                 let queue = render_surface.queue();
                 let width = render_surface.config.width;
                 let height = render_surface.config.height;
-                let format = render_surface.config.format;
+                // Use Rgba8Unorm for post-processing to match intermediate texture format
+                let pp_format = TextureFormat::Rgba8Unorm;
 
                 let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
                     label: Some("Post-process encoder"),
@@ -369,7 +374,7 @@ impl WindowRenderer for VelloWindowRenderer {
                     post_process_view,
                     width,
                     height,
-                    format,
+                    pp_format,
                 );
 
                 // Copy post-processed result back to target texture for presentation
