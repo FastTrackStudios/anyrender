@@ -73,9 +73,13 @@ impl ImageRenderer for VelloImageRenderer {
         draw_fn: F,
         cpu_buffer: &mut [u8],
     ) {
+        let device = self.buffer_renderer.device();
+        let queue = self.buffer_renderer.queue();
         draw_fn(&mut VelloScenePainter {
             inner: &mut self.scene,
             renderer: Some(&mut self.vello_renderer),
+            device: Some(device),
+            queue: Some(queue),
             custom_paint_sources: Some(&mut FxHashMap::default()),
         });
 

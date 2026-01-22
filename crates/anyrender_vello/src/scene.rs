@@ -3,11 +3,14 @@ use kurbo::{Affine, Rect, Shape, Stroke};
 use peniko::{BlendMode, BrushRef, Color, Fill, FontData, ImageBrush, StyleRef};
 use rustc_hash::FxHashMap;
 use vello::Renderer as VelloRenderer;
+use wgpu::{Device, Queue};
 
 use crate::{CustomPaintSource, custom_paint_source::CustomPaintCtx};
 
 pub struct VelloScenePainter<'r, 's> {
     pub(crate) renderer: Option<&'r mut VelloRenderer>,
+    pub(crate) device: Option<&'r Device>,
+    pub(crate) queue: Option<&'r Queue>,
     pub(crate) custom_paint_sources: Option<&'r mut FxHashMap<u64, Box<dyn CustomPaintSource>>>,
     pub(crate) inner: &'s mut vello::Scene,
 }
@@ -16,15 +19,26 @@ impl VelloScenePainter<'_, '_> {
     pub fn new<'s>(scene: &'s mut vello::Scene) -> VelloScenePainter<'static, 's> {
         VelloScenePainter {
             renderer: None,
+            device: None,
+            queue: None,
             custom_paint_sources: None,
             inner: scene,
         }
     }
 
+    /// Get mutable access to the underlying vello::Scene.
+    /// Useful when you need to use APIs that require a vello::Scene directly.
+    pub fn inner_scene(&mut self) -> &mut vello::Scene {
+        self.inner
+    }
+
     fn render_custom_source(&mut self, custom_paint: CustomPaint) -> Option<peniko::ImageBrush> {
-        let (Some(renderer), Some(custom_paint_sources)) =
-            (&mut self.renderer, &mut self.custom_paint_sources)
-        else {
+        let (Some(renderer), Some(device), Some(queue), Some(custom_paint_sources)) = (
+            &mut self.renderer,
+            &self.device,
+            &self.queue,
+            &mut self.custom_paint_sources,
+        ) else {
             return None;
         };
 
@@ -37,7 +51,7 @@ impl VelloScenePainter<'_, '_> {
 
         // Render custom paint source
         let source = custom_paint_sources.get_mut(&source_id)?;
-        let ctx = CustomPaintCtx::new(renderer);
+        let ctx = CustomPaintCtx::new(renderer, device, queue);
         let texture_handle = source.render(ctx, width, height, scale)?;
 
         // Return dummy image

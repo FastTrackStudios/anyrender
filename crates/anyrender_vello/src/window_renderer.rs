@@ -324,12 +324,18 @@ impl WindowRenderer for VelloWindowRenderer {
 
         let render_surface = &state.render_surface;
 
+        // Get device and queue references before mutably borrowing renderer
+        let device = render_surface.device();
+        let queue = render_surface.queue();
+
         debug_timer!(timer, feature = "log_frame_times");
 
         // Regenerate the vello scene
         draw_fn(&mut VelloScenePainter {
             inner: &mut self.scene,
             renderer: Some(&mut state.renderer),
+            device: Some(device),
+            queue: Some(queue),
             custom_paint_sources: Some(&mut self.custom_paint_sources),
         });
         timer.record_time("cmd");
